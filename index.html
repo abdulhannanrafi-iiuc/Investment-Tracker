@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Investment Tracker</title>
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#14201d; --muted:#6b7a76;
+    --brand:#0f766e; --brand2:#0b5a54; --line:#e3e8e6;
+    --amber:#b45309; --amber-bg:#fef3c7; --red:#b91c1c; --red-bg:#fee2e2;
+    --green:#15803d; --green-bg:#dcfce7;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d1514; --card:#16211f; --ink:#e8efed; --muted:#9db3ae;
+    --line:#263633; --amber-bg:#3a2c07; --red-bg:#3d1113; --green-bg:#0f2f1a;
+  }
+  :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea{background:#0f1a18; color:var(--ink)}
+  :root[data-theme="dark"] .panel{background:#16211f; color:var(--ink)}
+  :root[data-theme="dark"] .btn.ghost{background:#22322f; color:var(--ink)}
+  :root[data-theme="dark"] .bar{background:#22322f}
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  .alert{border-radius:12px; padding:11px 13px; font-size:14px; margin-top:10px; cursor:pointer}
+  .alert.due{background:var(--amber-bg); color:var(--amber)}
+  .alert.over{background:var(--red-bg); color:var(--red)}
+  .alert b{display:block; margin-bottom:2px}
+  body{margin:0; font-family:system-ui,"Hind Siliguri","Noto Sans Bengali",sans-serif; background:var(--bg); color:var(--ink)}
+  header{background:var(--brand); color:#fff; padding:18px 16px 14px; position:sticky; top:0; z-index:5}
+  header h1{margin:0; font-size:20px}
+  header .sub{opacity:.85; font-size:13px; margin-top:2px}
+  header .row{display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .hbtn{background:rgba(255,255,255,.16); color:#fff; border:0; border-radius:10px; padding:8px 10px; font-size:13px; cursor:pointer}
+  main{max-width:760px; margin:0 auto; padding:14px 12px 90px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px}
+  .stat .k{font-size:12px; color:var(--muted)}
+  .stat .v{font-size:19px; font-weight:700; margin-top:3px}
+  .stat .v small{font-size:12px; color:var(--muted); font-weight:500}
+  .tabs{display:flex; gap:8px; margin:14px 0 10px}
+  .tab{flex:1; padding:9px; border-radius:999px; border:1px solid var(--line); background:var(--card); cursor:pointer; font-size:14px}
+  .tab.on{background:var(--brand); color:#fff; border-color:var(--brand)}
+  .search{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font-size:15px; background:var(--card)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px; margin-top:10px; cursor:pointer}
+  .card h3{margin:0 0 4px; font-size:16px}
+  .meta{font-size:13px; color:var(--muted)}
+  .pill{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600}
+  .pill.ongoing{background:var(--amber-bg); color:var(--amber)}
+  .pill.completed{background:var(--green-bg); color:var(--green)}
+  .pill.overdue{background:var(--red-bg); color:var(--red)}
+  .bar{height:8px; background:#edf1f0; border-radius:99px; margin-top:9px; overflow:hidden}
+  .bar>i{display:block; height:100%; background:var(--brand); border-radius:99px}
+  .barlbl{font-size:12px; color:var(--muted); margin-top:5px}
+  .fab{position:fixed; right:16px; bottom:20px; width:58px; height:58px; border-radius:50%; border:0; background:var(--brand); color:#fff; font-size:28px; box-shadow:0 8px 22px rgba(0,0,0,.25); cursor:pointer; z-index:6}
+  .sheet{position:fixed; inset:0; background:rgba(10,20,18,.5); display:none; z-index:10}
+  .sheet.open{display:block}
+  .panel{position:absolute; left:0; right:0; bottom:0; max-height:92vh; overflow:auto; background:#fff; border-radius:18px 18px 0 0; padding:18px 16px 26px; max-width:760px; margin:0 auto}
+  .panel h2{margin:0 0 12px; font-size:18px}
+  label{display:block; font-size:13px; color:var(--muted); margin:12px 0 5px}
+  input,select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:11px; font-size:15px; font-family:inherit}
+  .btn{width:100%; padding:13px; border:0; border-radius:12px; background:var(--brand); color:#fff; font-size:16px; font-weight:600; cursor:pointer; margin-top:16px}
+  .btn.ghost{background:#eef3f2; color:var(--ink)}
+  .btn.danger{background:var(--red)}
+  .btn.small{width:auto; padding:9px 14px; font-size:14px; margin-top:0}
+  .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .payrow{display:flex; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px}
+  .payrow button{background:none; border:0; color:var(--red); cursor:pointer; font-size:13px}
+  .month{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; margin-top:10px}
+  .month h4{margin:0 0 6px; font-size:15px}
+  .empty{text-align:center; color:var(--muted); padding:34px 10px; font-size:15px}
+  .center{max-width:420px; margin:8vh auto 0; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 18px}
+  .center h2{margin:0 0 6px}
+  .note{font-size:13px; color:var(--muted); line-height:1.55}
+  .err{background:var(--red-bg); color:var(--red); border-radius:10px; padding:10px 12px; font-size:14px; margin-top:12px; display:none}
+  .link{color:var(--brand); cursor:pointer; font-size:14px}
+  .sec{margin-top:22px}
+  .sec h3{font-size:16px; margin:0 0 4px}
+  .hidden{display:none !important}
+  .pinwrap{display:flex; gap:8px; justify-content:center; margin:14px 0}
+  .pinwrap input{text-align:center; font-size:22px; letter-spacing:6px; max-width:220px}
+</style>
+</head>
+<body>
+
+<!-- Setup notice -->
+<div id="setupView" class="center hidden">
+  <h2>আগে Supabase সেটআপ করো</h2>
+  <p class="note">config.js ফাইলে তোমার Supabase প্রজেক্টের URL আর anon key বসানো হয়নি।
+  README.md ফাইলে ধাপে ধাপে নির্দেশনা দেওয়া আছে — Supabase এ ফ্রি প্রজেক্ট খুলে
+  supabase-schema.sql টা একবার Run করলেই হবে। তারপর এই পেজটা রিলোড দাও।</p>
+</div>
+
+<!-- PIN lock -->
+<div id="pinView" class="center hidden">
+  <h2>🔒 PIN দাও</h2>
+  <p class="note">তোমার হিসাব লক করা আছে।</p>
+  <div class="pinwrap"><input id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN"></div>
+  <button class="btn" id="pinUnlockBtn">খোলো</button>
+  <div class="err" id="pinErr"></div>
+</div>
+
+<!-- Auth -->
+<div id="authView" class="center hidden">
+  <h2>Investment Tracker</h2>
+  <p class="note">নিজের অ্যাকাউন্টে লগইন করো — তোমার ডাটা Supabase এ শুধু তোমারই থাকবে।</p>
+  <label>ইমেইল</label>
+  <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+  <label>পাসওয়ার্ড</label>
+  <input id="authPass" type="password" autocomplete="current-password" placeholder="••••••••">
+  <button class="btn" id="loginBtn">লগইন</button>
+  <button class="btn ghost" id="signupBtn">নতুন অ্যাকাউন্ট খোলো</button>
+  <div class="err" id="authErr"></div>
+</div>
+
+<!-- App -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="row">
+      <div>
+        <h1>💰 Investment Tracker</h1>
+        <div class="sub" id="whoami"></div>
+      </div>
+      <div>
+        <button class="hbtn" id="themeBtn" title="Dark mode">🌙</button>
+        <button class="hbtn" id="lockBtn" title="PIN লক">🔒</button>
+        <button class="hbtn" id="logoutBtn">লগআউট</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="alertBox"></div>
+    <div class="grid">
+      <div class="stat"><div class="k">মোট ইনভেস্ট</div><div class="v" id="stInvest">৳0</div></div>
+      <div class="stat"><div class="k">মোট প্রত্যাশিত ফেরত</div><div class="v" id="stExpected">৳0</div></div>
+      <div class="stat"><div class="k">মোট পেয়েছো</div><div class="v" id="stReceived">৳0</div></div>
+      <div class="stat"><div class="k">বাকি আছে</div><div class="v" id="stDue">৳0</div></div>
+      <div class="stat"><div class="k">প্রত্যাশিত লাভ</div><div class="v" id="stProfit">৳0</div></div>
+      <div class="stat"><div class="k">আসল লাভ (সম্পন্ন থেকে)</div><div class="v" id="stRealProfit">৳0</div></div>
+      <div class="stat"><div class="k">মোট Reinvest করা</div><div class="v" id="stReinvest">৳0</div></div>
+      <div class="stat"><div class="k">পরের রিপেমেন্ট</div><div class="v" id="stNext">—</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="all">সব</button>
+      <button class="tab" data-tab="ongoing">চলমান</button>
+      <button class="tab" data-tab="completed">সম্পন্ন</button>
+      <button class="tab" data-tab="groups">উদ্যোক্তা</button>
+      <button class="tab" data-tab="cashflow">মাসিক ক্যাশফ্লো</button>
+    </div>
+    <input class="search" id="searchBox" type="search" placeholder="নাম দিয়ে খোঁজো...">
+
+    <div id="listView"></div>
+    <div id="groupView" class="hidden"></div>
+    <div id="cashView" class="hidden"></div>
+
+    <div class="sec">
+      <h3>সেটিংস</h3>
+      <div class="actions">
+        <button class="btn small ghost" id="exportBtn">CSV এক্সপোর্ট</button>
+        <button class="btn small ghost" id="backupBtn">পুরো ব্যাকআপ (JSON)</button>
+        <button class="btn small ghost" id="importBtn">ব্যাকআপ ফেরত আনো</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden">
+        <button class="btn small ghost" id="reportBtn">মাসিক রিপোর্ট</button>
+        <button class="btn small ghost" id="pinSetBtn">PIN সেট / বদলাও</button>
+        <button class="btn small ghost" id="pinRemoveBtn">PIN সরাও</button>
+      </div>
+      <p class="note">PIN শুধু এই ফোনে অ্যাপটা খোলা আটকায় — আসল নিরাপত্তা তোমার Supabase লগইন।
+      PIN ভুলে গেলে ব্রাউজারের সাইট ডাটা মুছে আবার লগইন করলেই হবে, ডাটা Supabase এই থেকে যাবে।</p>
+    </div>
+  </main>
+  <button class="fab" id="addBtn">+</button>
+</div>
+
+<!-- Investment form sheet -->
+<div class="sheet" id="formSheet">
+  <div class="panel">
+    <h2 id="formTitle">নতুন ইনভেস্টমেন্ট</h2>
+    <label>ক্যাম্পেইন / প্রতিষ্ঠানের নাম</label>
+    <input id="fName" type="text" placeholder="যেমন: Organic Traders">
+    <label>ইনভেস্টের পরিমাণ (৳)</label>
+    <input id="fAmount" type="number" min="0" step="any" placeholder="50000">
+    <label>রিটার্ন (%)</label>
+    <input id="fPercent" type="number" min="0" step="any" placeholder="9">
+    <label>বিনিয়োগের তারিখ</label>
+    <input id="fInvestDate" type="date">
+    <label>পরের রিপেমেন্টের তারিখ</label>
+    <input id="fNextDate" type="date">
+    <label>অবস্থা</label>
+    <select id="fStatus">
+      <option value="ongoing">চলমান</option>
+      <option value="completed">সম্পন্ন</option>
+    </select>
+    <label>Reinvest করা (%) — শুধু সম্পন্ন হলে</label>
+    <input id="fReinvest" type="number" min="0" max="100" step="any" placeholder="যেমন: 95">
+    <div class="err" id="formErr"></div>
+    <button class="btn" id="formSaveBtn">সেভ করো</button>
+    <button class="btn ghost" data-close>বন্ধ করো</button>
+  </div>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet" id="detailSheet">
+  <div class="panel">
+    <h2 id="dTitle"></h2>
+    <div id="dBody"></div>
+    <div class="sec">
+      <h3>💵 পেমেন্ট যোগ করো (কিস্তি)</h3>
+      <label>পরিমাণ (৳)</label>
+      <input id="pAmount" type="number" min="0" step="any" placeholder="10000">
+      <label>তারিখ</label>
+      <input id="pDate" type="date">
+      <label>নোট (ঐচ্ছিক)</label>
+      <input id="pNote" type="text" placeholder="যেমন: ১ম কিস্তি">
+      <label>রসিদ / প্রমাণের ছবি (ঐচ্ছিক)</label>
+      <input id="pReceipt" type="file" accept="image/*,.pdf">
+      <button class="btn" id="payAddBtn">পেমেন্ট যোগ করো</button>
+    </div>
+    <div class="sec">
+      <h3>পেমেন্টের ইতিহাস</h3>
+      <div id="payList"></div>
+    </div>
+    <div class="actions">
+      <button class="btn small" id="dEditBtn">এডিট</button>
+      <button class="btn small ghost" id="dToggleBtn">সম্পন্ন / চলমান করো</button>
+      <button class="btn small danger" id="dDeleteBtn">মুছে ফেলো</button>
+    </div>
+    <button class="btn ghost" data-close>বন্ধ করো</button>
+  </div>
+</div>
+
+<!-- Monthly report sheet -->
+<div class="sheet" id="reportSheet">
+  <div class="panel">
+    <h2>মাসিক রিপোর্ট</h2>
+    <label>মাস বেছে নাও</label>
+    <input id="rMonth" type="month">
+    <button class="btn" id="reportMakeBtn">রিপোর্ট বানাও (প্রিন্ট / PDF)</button>
+    <div id="reportPreview" style="margin-top:14px"></div>
+    <button class="btn ghost" data-close>বন্ধ করো</button>
+  </div>
+</div>
+
+<script src="./config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => "৳" + Number(n||0).toLocaleString("en-IN", {maximumFractionDigits:2});
+  const dstr = (d) => d ? new Date(d+"T00:00:00").toLocaleDateString("bn-BD",{day:"numeric",month:"short",year:"numeric"}) : "—";
+  const todayStr = () => new Date().toISOString().slice(0,10);
+
+  // ---------- PIN lock (this device only) ----------
+  async function sha256(txt){
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  const pinHash = () => localStorage.getItem("it_pin_hash");
+  async function gatePin(){
+    if(!pinHash()) return true;
+    $("pinView").classList.remove("hidden");
+    return new Promise((resolve)=>{
+      $("pinUnlockBtn").onclick = async ()=>{
+        const h = await sha256($("pinInput").value||"");
+        if(h === pinHash()){ $("pinView").classList.add("hidden"); resolve(true); }
+        else { const e=$("pinErr"); e.style.display="block"; e.textContent="PIN মিলছে না, আবার চেষ্টা করো।"; }
+      };
+    });
+  }
+
+  // ---------- Supabase ----------
+  const cfg = window.APP_CONFIG || {};
+  if(!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY){
+    $("setupView").classList.remove("hidden");
+    return;
+  }
+  const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+
+  let user = null, investments = [], payments = [];
+  let tab = "all", editingId = null, detailId = null;
+
+  const expectedOf = (inv) => Number(inv.amount) * (1 + Number(inv.percent)/100);
+  const receivedOf = (invId) => payments.filter(p=>p.investment_id===invId).reduce((s,p)=>s+Number(p.amount),0);
+
+  function show(view){
+    ["authView","appView"].forEach(v=>$(v).classList.add("hidden"));
+    if(view) $(view).classList.remove("hidden");
+  }
+  function authError(msg){ const e=$("authErr"); e.style.display= msg? "block":"none"; e.textContent=msg||""; }
+
+  async function loadData(){
+    const [a,b] = await Promise.all([
+      sb.from("investments").select("*").order("created_at",{ascending:false}),
+      sb.from("payments").select("*").order("pay_date",{ascending:false})
+    ]);
+    if(a.error){ alert("ডাটা লোড হয়নি: "+a.error.message); return; }
+    investments = a.data||[]; payments = b.data||[];
+    render();
+  }
+
+  function render(){
+    // summary
+    let inv=0, exp=0, rec=0, next=null, realProfit=0, reinvested=0;
+    investments.forEach(i=>{
+      inv += Number(i.amount); exp += expectedOf(i); rec += receivedOf(i.id);
+      if(i.status==="ongoing" && i.next_repayment_date && (!next || i.next_repayment_date < next)) next = i.next_repayment_date;
+      if(i.status==="completed"){
+        realProfit += receivedOf(i.id) - Number(i.amount);
+        reinvested += receivedOf(i.id) * Number(i.reinvest_percent||0) / 100;
+      }
+    });
+    $("stInvest").textContent = fmt(inv);
+    $("stExpected").textContent = fmt(exp);
+    $("stReceived").textContent = fmt(rec);
+    $("stDue").textContent = fmt(Math.max(exp-rec,0));
+    $("stProfit").textContent = fmt(exp-inv);
+    $("stRealProfit").textContent = fmt(realProfit);
+    $("stReinvest").textContent = fmt(reinvested);
+    $("stNext").innerHTML = next ? dstr(next) : "—";
+    renderAlerts();
+
+    const q = ($("searchBox").value||"").trim().toLowerCase();
+    const list = $("listView"); list.innerHTML = "";
+    $("cashView").classList.toggle("hidden", tab!=="cashflow");
+    $("groupView").classList.toggle("hidden", tab!=="groups");
+    list.classList.toggle("hidden", tab==="cashflow" || tab==="groups");
+    if(tab==="cashflow"){ renderCashflow(); return; }
+    if(tab==="groups"){ renderGroups(); return; }
+
+    const rows = investments.filter(i =>
+      (tab==="all" || i.status===tab) &&
+      (!q || i.name.toLowerCase().includes(q))
+    );
+    if(!rows.length){ list.innerHTML = '<div class="empty">কিছু পাওয়া যায়নি। + চাপ দিয়ে প্রথম ইনভেস্টমেন্ট যোগ করো।</div>'; return; }
+    const today = todayStr();
+    rows.forEach(i=>{
+      const ex = expectedOf(i), rc = receivedOf(i.id), due = Math.max(ex-rc,0);
+      const pct = ex>0 ? Math.min(100, Math.round(rc/ex*100)) : 0;
+      const overdue = i.status==="ongoing" && i.next_repayment_date && i.next_repayment_date < today;
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML =
+        "<h3>"+escapeHtml(i.name)+"</h3>"+
+        '<div class="meta">'+fmt(i.amount)+" · "+Number(i.percent)+"% · ফেরত "+fmt(ex)+"</div>"+
+        '<div class="meta">বিনিয়োগ: '+dstr(i.invest_date)+" · পরের রিপেমেন্ট: "+dstr(i.next_repayment_date)+"</div>"+
+        '<div style="margin-top:7px"><span class="pill '+i.status+'">'+(i.status==="ongoing"?"চলমান":"সম্পন্ন")+"</span>"+
+        (overdue ? ' <span class="pill overdue">তারিখ পেরিয়ে গেছে</span>' : "")+"</div>"+
+        '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+        '<div class="barlbl">পেয়েছো '+fmt(rc)+" · বাকি "+fmt(due)+" ("+pct+"%)</div>";
+      el.onclick = ()=> openDetail(i.id);
+      list.appendChild(el);
+    });
+  }
+
+  function renderCashflow(){
+    const view = $("cashView"); view.innerHTML = "";
+    const months = {};
+    const keyOf = (d)=> d ? d.slice(0,7) : null;
+    const labelOf = (k)=> new Date(k+"-01T00:00:00").toLocaleDateString("bn-BD",{month:"long",year:"numeric"});
+    investments.forEach(i=>{
+      if(i.status!=="ongoing") return;
+      const k = keyOf(i.next_repayment_date); if(!k) return;
+      months[k] = months[k] || {due:0, got:0};
+      months[k].due += Math.max(expectedOf(i)-receivedOf(i.id),0);
+    });
+    payments.forEach(p=>{
+      const k = keyOf(p.pay_date); if(!k) return;
+      months[k] = months[k] || {due:0, got:0};
+      months[k].got += Number(p.amount);
+    });
+    const keys = Object.keys(months).sort();
+    if(!keys.length){ view.innerHTML = '<div class="empty">ক্যাশফ্লোর ডাটা নেই।</div>'; return; }
+    keys.forEach(k=>{
+      const m = months[k];
+      const el = document.createElement("div");
+      el.className = "month";
+      el.innerHTML = "<h4>"+labelOf(k)+"</h4>"+
+        '<div class="meta">আসার কথা (বাকি): <b>'+fmt(m.due)+"</b></div>"+
+        '<div class="meta">পেয়েছো: <b>'+fmt(m.got)+"</b></div>";
+      view.appendChild(el);
+    });
+  }
+
+  function renderAlerts(){
+    const box = $("alertBox"); box.innerHTML = "";
+    const today = new Date(todayStr()+"T00:00:00");
+    investments.filter(i=> i.status==="ongoing" && i.next_repayment_date).forEach(i=>{
+      const due = Math.max(expectedOf(i)-receivedOf(i.id),0);
+      if(due<=0) return;
+      const d = new Date(i.next_repayment_date+"T00:00:00");
+      const days = Math.round((d - today)/86400000);
+      if(days > 7) return;
+      const el = document.createElement("div");
+      if(days < 0){ el.className="alert over"; el.innerHTML = "<b>⚠️ রিপেমেন্টের তারিখ পেরিয়ে গেছে</b>"+escapeHtml(i.name)+" — বাকি "+fmt(due)+" · তারিখ ছিল "+dstr(i.next_repayment_date); }
+      else { el.className="alert due"; el.innerHTML = "<b>🔔 রিপেমেন্ট কাছে</b>"+escapeHtml(i.name)+" — বাকি "+fmt(due)+" · "+(days===0 ? "আজই" : days+" দিনের মধ্যে ("+dstr(i.next_repayment_date)+")"); }
+      el.onclick = ()=> openDetail(i.id);
+      box.appendChild(el);
+    });
+  }
+
+  function renderGroups(){
+    const view = $("groupView"); view.innerHTML = "";
+    const groups = {};
+    investments.forEach(i=>{
+      const key = i.name.replace(/\s*\[[^\]]*\]\s*/g,"").trim() || i.name;
+      groups[key] = groups[key] || {count:0, amount:0, expected:0, received:0, ongoing:0};
+      const g = groups[key];
+      g.count++; g.amount += Number(i.amount); g.expected += expectedOf(i); g.received += receivedOf(i.id);
+      if(i.status==="ongoing") g.ongoing++;
+    });
+    const keys = Object.keys(groups).sort((a,b)=> groups[b].amount - groups[a].amount);
+    if(!keys.length){ view.innerHTML = '<div class="empty">কিছু পাওয়া যায়নি।</div>'; return; }
+    keys.forEach(k=>{
+      const g = groups[k];
+      const el = document.createElement("div");
+      el.className = "month";
+      el.innerHTML = "<h4>"+escapeHtml(k)+"</h4>"+
+        '<div class="meta">ক্যাম্পেইন: <b>'+g.count+"টা</b> (চলমান "+g.ongoing+"টা)</div>"+
+        '<div class="meta">মোট ইনভেস্ট: <b>'+fmt(g.amount)+"</b> · প্রত্যাশিত: <b>"+fmt(g.expected)+"</b></div>"+
+        '<div class="meta">পেয়েছো: <b>'+fmt(g.received)+"</b> · বাকি: <b>"+fmt(Math.max(g.expected-g.received,0))+"</b></div>";
+      view.appendChild(el);
+    });
+  }
+
+  function escapeHtml(s){ return String(s||"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+  // ---------- sheets ----------
+  function openSheet(id){ $(id).classList.add("open"); }
+  function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open")); }
+  document.querySelectorAll("[data-close]").forEach(b=> b.onclick = closeSheets);
+
+  function openForm(inv){
+    editingId = inv ? inv.id : null;
+    $("formTitle").textContent = inv ? "ইনভেস্টমেন্ট এডিট" : "নতুন ইনভেস্টমেন্ট";
+    $("fName").value = inv ? inv.name : "";
+    $("fAmount").value = inv ? inv.amount : "";
+    $("fPercent").value = inv ? inv.percent : "";
+    $("fInvestDate").value = inv ? (inv.invest_date||"") : todayStr();
+    $("fNextDate").value = inv ? (inv.next_repayment_date||"") : "";
+    $("fStatus").value = inv ? inv.status : "ongoing";
+    $("fReinvest").value = inv ? (inv.reinvest_percent ?? "") : "";
+    $("formErr").style.display = "none";
+    openSheet("formSheet");
+  }
+
+  $("formSaveBtn").onclick = async ()=>{
+    const payload = {
+      name: $("fName").value.trim(),
+      amount: Number($("fAmount").value||0),
+      percent: Number($("fPercent").value||0),
+      invest_date: $("fInvestDate").value || null,
+      next_repayment_date: $("fNextDate").value || null,
+      status: $("fStatus").value,
+      reinvest_percent: $("fReinvest").value === "" ? null : Number($("fReinvest").value)
+    };
+    if(!payload.name){ const e=$("formErr"); e.style.display="block"; e.textContent="নাম লিখতে হবে।"; return; }
+    let res;
+    if(editingId) res = await sb.from("investments").update(payload).eq("id", editingId);
+    else { payload.user_id = user.id; res = await sb.from("investments").insert(payload); }
+    if(res.error){ const e=$("formErr"); e.style.display="block"; e.textContent="সেভ হয়নি: "+res.error.message; return; }
+    closeSheets(); await loadData();
+  };
+
+  function openDetail(id){
+    detailId = id;
+    const i = investments.find(x=>x.id===id); if(!i) return;
+    const ex = expectedOf(i), rc = receivedOf(id), due = Math.max(ex-rc,0);
+    $("dTitle").textContent = i.name;
+    $("dBody").innerHTML =
+      '<div class="meta">ইনভেস্ট: <b>'+fmt(i.amount)+"</b> · "+Number(i.percent)+"%</div>"+
+      '<div class="meta">প্রত্যাশিত ফেরত: <b>'+fmt(ex)+"</b> · পেয়েছো: <b>"+fmt(rc)+"</b> · বাকি: <b>"+fmt(due)+"</b></div>"+
+      '<div class="meta">বিনিয়োগ: '+dstr(i.invest_date)+" · পরের রিপেমেন্ট: "+dstr(i.next_repayment_date)+"</div>"+
+      '<div class="meta">অবস্থা: '+(i.status==="ongoing"?"চলমান":"সম্পন্ন")+"</div>"+
+      (i.status==="completed" ? '<div class="meta">আসল লাভ: <b>'+fmt(rc - Number(i.amount))+"</b>"+(i.reinvest_percent!=null ? " · Reinvest: <b>"+Number(i.reinvest_percent)+"%</b> ("+fmt(rc*Number(i.reinvest_percent)/100)+")" : "")+"</div>" : "");
+    $("pDate").value = todayStr();
+    const list = $("payList"); list.innerHTML = "";
+    const rows = payments.filter(p=>p.investment_id===id);
+    if(!rows.length) list.innerHTML = '<div class="meta">এখনো কোনো পেমেন্ট যোগ করা হয়নি।</div>';
+    rows.forEach(p=>{
+      const row = document.createElement("div");
+      row.className = "payrow";
+      row.innerHTML = "<span>"+dstr(p.pay_date)+" — "+escapeHtml(p.note||"পেমেন্ট")+"</span><span><b>"+fmt(p.amount)+"</b> "+
+        (p.receipt_path ? '<button data-act="view">রসিদ</button> ' : "")+
+        '<button data-act="del">মুছো</button></span>';
+      row.querySelector('[data-act="del"]').onclick = async ()=>{
+        if(!confirm("এই পেমেন্টটা মুছে ফেলবে?")) return;
+        await sb.from("payments").delete().eq("id", p.id);
+        await loadData(); openDetail(id);
+      };
+      const viewBtn = row.querySelector('[data-act="view"]');
+      if(viewBtn) viewBtn.onclick = async ()=>{
+        const {data, error} = await sb.storage.from("receipts").createSignedUrl(p.receipt_path, 3600);
+        if(error || !data){ alert("রসিদ খোলা যাচ্ছে না: "+(error?error.message:"")); return; }
+        window.open(data.signedUrl, "_blank");
+      };
+      list.appendChild(row);
+    });
+    openSheet("detailSheet");
+  }
+
+  $("payAddBtn").onclick = async ()=>{
+    const amt = Number($("pAmount").value||0);
+    if(!detailId || amt<=0){ alert("সঠিক পরিমাণ লিখো।"); return; }
+    const res = await sb.from("payments").insert({
+      user_id: user.id, investment_id: detailId, amount: amt,
+      pay_date: $("pDate").value || todayStr(), note: $("pNote").value.trim() || null
+    }).select().single();
+    if(res.error){ alert("যোগ হয়নি: "+res.error.message); return; }
+    const file = $("pReceipt").files && $("pReceipt").files[0];
+    if(file){
+      const safe = file.name.replace(/[^\w.\-]+/g, "_");
+      const path = user.id + "/" + res.data.id + "-" + safe;
+      const up = await sb.storage.from("receipts").upload(path, file, {upsert:true});
+      if(up.error){ alert("পেমেন্ট যোগ হয়েছে, কিন্তু রসিদ আপলোড হয়নি: "+up.error.message+" (Storage bucket 'receipts' বানানো হয়েছে কিনা SQL এ দেখো)"); }
+      else await sb.from("payments").update({receipt_path: path}).eq("id", res.data.id);
+    }
+    $("pAmount").value=""; $("pNote").value=""; $("pReceipt").value="";
+    await loadData(); openDetail(detailId);
+  };
+
+  $("dEditBtn").onclick = ()=>{ const i = investments.find(x=>x.id===detailId); closeSheets(); if(i) openForm(i); };
+  $("dToggleBtn").onclick = async ()=>{
+    const i = investments.find(x=>x.id===detailId); if(!i) return;
+    await sb.from("investments").update({status: i.status==="ongoing" ? "completed" : "ongoing"}).eq("id", i.id);
+    closeSheets(); await loadData();
+  };
+  $("dDeleteBtn").onclick = async ()=>{
+    if(!confirm("এই ইনভেস্টমেন্ট আর তার সব পেমেন্ট মুছে যাবে। নিশ্চিত?")) return;
+    await sb.from("investments").delete().eq("id", detailId);
+    closeSheets(); await loadData();
+  };
+
+  // ---------- controls ----------
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick = ()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+      t.classList.add("on"); tab = t.dataset.tab; render();
+    };
+  });
+  $("searchBox").addEventListener("input", render);
+  $("addBtn").onclick = ()=> openForm(null);
+  $("logoutBtn").onclick = async ()=>{ await sb.auth.signOut(); };
+  $("lockBtn").onclick = ()=> location.reload();
+  $("exportBtn").onclick = ()=>{
+    const head = "name,amount,percent,expected,received,due,invest_date,next_repayment_date,status\n";
+    const body = investments.map(i=>{
+      const ex = expectedOf(i), rc = receivedOf(i.id);
+      return [i.name, i.amount, i.percent, ex.toFixed(2), rc.toFixed(2), Math.max(ex-rc,0).toFixed(2), i.invest_date||"", i.next_repayment_date||"", i.status]
+        .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",");
+    }).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([head+body],{type:"text/csv"}));
+    a.download = "investments.csv"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("pinSetBtn").onclick = async ()=>{
+    const p = prompt("নতুন PIN দাও (৪-১২ সংখ্যা):");
+    if(!p) return;
+    localStorage.setItem("it_pin_hash", await sha256(p));
+    alert("PIN সেট হয়েছে। পরের বার খুলতে PIN লাগবে।");
+  };
+  $("pinRemoveBtn").onclick = ()=>{ localStorage.removeItem("it_pin_hash"); alert("PIN সরানো হয়েছে।"); };
+
+  // ---------- dark mode ----------
+  function applyTheme(t){ document.documentElement.setAttribute("data-theme", t); $("themeBtn").textContent = t==="dark" ? "☀️" : "🌙"; }
+  applyTheme(localStorage.getItem("it_theme") || "light");
+  $("themeBtn").onclick = ()=>{
+    const t = document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark";
+    localStorage.setItem("it_theme", t); applyTheme(t);
+  };
+
+  // ---------- full backup (JSON) ----------
+  $("backupBtn").onclick = ()=>{
+    const data = { exported_at: new Date().toISOString(), investments, payments };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    a.download = "investment-backup.json"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $("importBtn").onclick = ()=> $("importFile").click();
+  $("importFile").addEventListener("change", async ()=>{
+    const f = $("importFile").files[0]; if(!f) return;
+    try{
+      const data = JSON.parse(await f.text());
+      if(!Array.isArray(data.investments)) throw new Error("bad file");
+      const idMap = {};
+      for(const i of data.investments){
+        const {data:row, error} = await sb.from("investments").insert({
+          user_id: user.id, name: i.name, amount: i.amount, percent: i.percent,
+          invest_date: i.invest_date, next_repayment_date: i.next_repayment_date,
+          status: i.status, reinvest_percent: i.reinvest_percent ?? null
+        }).select().single();
+        if(error) throw error;
+        idMap[i.id] = row.id;
+      }
+      for(const p of (data.payments||[])){
+        if(!idMap[p.investment_id]) continue;
+        await sb.from("payments").insert({
+          user_id: user.id, investment_id: idMap[p.investment_id],
+          amount: p.amount, pay_date: p.pay_date, note: p.note, receipt_path: p.receipt_path || null
+        });
+      }
+      alert("ব্যাকআপ ফেরত আনা হয়েছে।");
+      await loadData();
+    }catch(e){ alert("ইমপোর্ট হয়নি: "+e.message); }
+    $("importFile").value = "";
+  });
+
+  // ---------- monthly report ----------
+  $("reportBtn").onclick = ()=>{ $("rMonth").value = todayStr().slice(0,7); openSheet("reportSheet"); };
+  $("reportMakeBtn").onclick = ()=>{
+    const m = $("rMonth").value; if(!m) return;
+    const inMonth = (d)=> d && d.slice(0,7)===m;
+    const started = investments.filter(i=> inMonth(i.invest_date));
+    const dueList = investments.filter(i=> inMonth(i.next_repayment_date));
+    const gotList = payments.filter(p=> inMonth(p.pay_date));
+    const sum = (arr,f)=> arr.reduce((s,x)=> s+f(x),0);
+    const rows = dueList.map(i=>"<tr><td>"+escapeHtml(i.name)+"</td><td>"+dstr(i.next_repayment_date)+"</td><td>"+fmt(Math.max(expectedOf(i)-receivedOf(i.id),0))+"</td></tr>").join("");
+    const html = "<h1 style='font-family:sans-serif'>Investment Report — "+m+"</h1>"+
+      "<p style='font-family:sans-serif'>এই মাসে নতুন ইনভেস্ট: <b>"+fmt(sum(started,i=>Number(i.amount)))+"</b> ("+started.length+"টা)<br>"+
+      "এই মাসে পেয়েছো: <b>"+fmt(sum(gotList,p=>Number(p.amount)))+"</b> ("+gotList.length+"টা পেমেন্ট)<br>"+
+      "মোট ইনভেস্ট: <b>"+fmt(sum(investments,i=>Number(i.amount)))+"</b> · মোট পেয়েছো: <b>"+fmt(sum(payments,p=>Number(p.amount)))+"</b></p>"+
+      "<h3 style='font-family:sans-serif'>এই মাসে রিপেমেন্ট বাকি/আসার কথা</h3>"+
+      "<table border='1' cellspacing='0' cellpadding='6' style='font-family:sans-serif;border-collapse:collapse'><tr><th>নাম</th><th>তারিখ</th><th>বাকি</th></tr>"+(rows||"<tr><td colspan='3'>কিছু নেই</td></tr>")+"</table>";
+    $("reportPreview").innerHTML = html;
+    const w = window.open("", "_blank");
+    if(w){ w.document.write("<html><head><title>Investment Report "+m+"</title></head><body>"+html+"<script>window.onload=()=>window.print()<\/script></body></html>"); w.document.close(); }
+  };
+
+  // ---------- auth ----------
+  $("loginBtn").onclick = async ()=>{
+    authError("");
+    const {error} = await sb.auth.signInWithPassword({email:$("authEmail").value.trim(), password:$("authPass").value});
+    if(error) authError("লগইন হয়নি: "+error.message);
+  };
+  $("signupBtn").onclick = async ()=>{
+    authError("");
+    const {error} = await sb.auth.signUp({email:$("authEmail").value.trim(), password:$("authPass").value});
+    if(error) authError("অ্যাকাউন্ট খোলা যায়নি: "+error.message);
+    else authError("অ্যাকাউন্ট তৈরি হয়েছে — ইমেইলে নিশ্চিতকরণ লিংক গেলে সেটায় চাপ দিয়ে তারপর লগইন করো।");
+  };
+
+  sb.auth.onAuthStateChange(async (_evt, session)=>{
+    user = session ? session.user : null;
+    if(user){
+      show("appView");
+      $("whoami").textContent = user.email;
+      await loadData();
+    } else {
+      show("authView");
+    }
+  });
+
+  // ---------- boot ----------
+  (async ()=>{
+    await gatePin();
+    const {data} = await sb.auth.getSession();
+    user = data.session ? data.session.user : null;
+    if(user){ show("appView"); $("whoami").textContent = user.email; await loadData(); }
+    else show("authView");
+    if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+      navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
+    }
+  })();
+})();
+</script>
+</body>
+</html>
