@@ -1,5 +1,5 @@
 // Simple app-shell cache for the Investment Tracker PWA.
-const CACHE = "invest-tracker-v3";
+const CACHE = "invest-tracker-v4";
 const ASSETS = ["./", "./index.html", "./config.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

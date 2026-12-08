@@ -257,16 +257,23 @@
     return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
   }
   const pinHash = () => localStorage.getItem("it_pin_hash");
-  async function gatePin(){
-    if(!pinHash()) return true;
-    $("pinView").classList.remove("hidden");
-    return new Promise((resolve)=>{
-      $("pinUnlockBtn").onclick = async ()=>{
-        const h = await sha256($("pinInput").value||"");
-        if(h === pinHash()){ $("pinView").classList.add("hidden"); resolve(true); }
-        else { const e=$("pinErr"); e.style.display="block"; e.textContent="PIN মিলছে না, আবার চেষ্টা করো।"; }
-      };
-    });
+  let pinGatePromise = null;
+  function gatePin(){
+    if(pinGatePromise) return pinGatePromise;
+    pinGatePromise = (async ()=>{
+      if(!pinHash()) return true;
+      $("appView").classList.add("hidden");
+      $("authView").classList.add("hidden");
+      $("pinView").classList.remove("hidden");
+      return new Promise((resolve)=>{
+        $("pinUnlockBtn").onclick = async ()=>{
+          const h = await sha256($("pinInput").value||"");
+          if(h === pinHash()){ $("pinView").classList.add("hidden"); resolve(true); }
+          else { const e=$("pinErr"); e.style.display="block"; e.textContent="PIN মিলছে না, আবার চেষ্টা করো।"; }
+        };
+      });
+    })();
+    return pinGatePromise;
   }
 
   // ---------- Supabase ----------
@@ -642,6 +649,7 @@
   sb.auth.onAuthStateChange(async (_evt, session)=>{
     user = session ? session.user : null;
     if(user){
+      await gatePin();
       show("appView");
       $("whoami").textContent = user.email;
       await loadData();
